@@ -16,7 +16,7 @@ import {
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 
-const STORAGE_KEY = "ageri-trilha-taina-v1";
+const STORAGE_KEY = "ageri-trilha-observabilidade-v1";
 
 const toneBar: Record<string, string> = {
   rose: "bg-[#f0605d]",
@@ -210,7 +210,7 @@ export function RoadmapApp() {
             </Button>
             <a
               className="no-print inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/80"
-              href="/roadmap-taina-amaro.docx"
+              href="/roadmap-observabilidade.docx"
             >
               Documento
             </a>

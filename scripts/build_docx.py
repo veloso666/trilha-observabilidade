@@ -16,7 +16,7 @@ from docx.shared import Cm, Mm, Pt, RGBColor
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "content" / "roadmap.json").read_text(encoding="utf-8"))
 LOGO = ROOT / "public" / "brand" / "logo-white.png"
-OUT = ROOT / "public" / "roadmap-taina-amaro.docx"
+OUT = ROOT / "public" / "roadmap-observabilidade.docx"
 
 NAVY = "071026"
 BLUE = "1A64D7"
@@ -285,7 +285,7 @@ def build() -> None:
     add_text(doc, meta["subtitle"], size=20, bold=True, color=INK, before=0, after=2)
     add_text(
         doc,
-        f"Para {meta['person']}  ·  {meta['date']}",
+        f"{meta['person']}  ·  {meta['date']}",
         size=11,
         color=MUTED,
         before=0,

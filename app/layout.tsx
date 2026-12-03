@@ -11,7 +11,7 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: "Trilha de observabilidade · AGERI",
   description:
-    "Roteiro de estudos de Taina Amaro em Zabbix, Grafana, Prometheus e a stack LGTM.",
+    "Roteiro de estudos em Zabbix, Grafana, Prometheus e a stack LGTM.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

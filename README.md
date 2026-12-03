@@ -2,7 +2,7 @@
 
 Roteiro de estudos da AGERI para quem já coletou métrica no Zabbix, tem um laboratório de configuração em andamento e já publicou um gráfico no Grafana. A trilha cobre Zabbix, regex aplicado, Grafana, Prometheus e a stack LGTM (Loki, Grafana, Tempo e Mimir).
 
-O progresso dos checklists fica no navegador. O arquivo `public/roadmap-taina-amaro.docx` é o mesmo roteiro em papel timbrado, para imprimir ou enviar.
+O progresso dos checklists fica no navegador. O arquivo `public/roadmap-observabilidade.docx` é o mesmo roteiro em papel timbrado, para imprimir ou enviar.
 
 ## Rodar
 

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "person": "Taina Amaro",
+    "person": "Equipe de observabilidade",
     "date": "3 de dezembro de 2026",
     "title": "Trilha de estudos em observabilidade",
     "subtitle": "Zabbix, Grafana, Prometheus e a stack LGTM",
@@ -181,7 +181,7 @@
         }
       ],
       "lab": [
-        "Crie o template Lab Taina Linux com cinco itens, três triggers e macros de limiar. Aplique em dois hosts e mude o limiar só em um.",
+        "Crie o template Lab Linux com cinco itens, três triggers e macros de limiar. Aplique em dois hosts e mude o limiar só em um.",
         "LLD de filesystems com filtro para ext4, xfs e btrfs. Trigger de 90% só no que passou no filtro.",
         "Um UserParameter seu, por exemplo a quantidade de arquivos numa pasta, e um item de log com trigger quando a linha casar com erro.",
         "Webhook em JavaScript para um endpoint local escrito por você. Janela de manutenção de 15 minutos e o webhook fica em silêncio.",
