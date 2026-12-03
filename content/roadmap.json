@@ -1,0 +1,530 @@
+{
+  "meta": {
+    "person": "Taina Amaro",
+    "date": "3 de dezembro de 2026",
+    "title": "Trilha de estudos em observabilidade",
+    "subtitle": "Zabbix, Grafana, Prometheus e a stack LGTM",
+    "company": "AGERI Consultoria em Tecnologia",
+    "address": "Av. Dr. Luís Rocha Miranda, 108 — Jabaquara, São Paulo — SP, 04344-010",
+    "email": "contato@ageri.com.br",
+    "site": "https://ageri.com.br"
+  },
+  "start": {
+    "lead": "Esta trilha começa do que você já fez. Você coletou métricas da sua máquina no Zabbix, está no laboratório que o Dilan passou no card e já montou um gráfico no Grafana. Você programa em JavaScript e TypeScript e está aprendendo regex.",
+    "already": [
+      "Agente do Zabbix na própria máquina, com métricas coletadas",
+      "Laboratório do Dilan para configurar um Zabbix, em andamento",
+      "Um gráfico publicado no Grafana",
+      "JavaScript e TypeScript no dia a dia",
+      "Regex em estudo, a pedido do Dilan"
+    ],
+    "aim": "No fim, você sustenta um host no Zabbix com template, trigger e descoberta, lê um painel no Grafana como ferramenta de investigação e sobe na sua máquina a stack LGTM a ponto de contar um incidente: a métrica subiu, o log tem a frase, o trace mostra a chamada."
+  },
+  "signals": [
+    {
+      "name": "Disponibilidade e evento",
+      "tool": "Zabbix",
+      "language": "Trigger",
+      "question": "O host, o serviço ou o link caiu, e quem precisa ser avisado?",
+      "tone": "rose"
+    },
+    {
+      "name": "Métrica",
+      "tool": "Prometheus e Mimir",
+      "language": "PromQL",
+      "question": "Quanto este serviço erra ou demora, ao longo do tempo?",
+      "tone": "orange"
+    },
+    {
+      "name": "Log",
+      "tool": "Loki",
+      "language": "LogQL",
+      "question": "O que a aplicação escreveu na hora do erro?",
+      "tone": "amber"
+    },
+    {
+      "name": "Trace",
+      "tool": "Tempo",
+      "language": "TraceQL",
+      "question": "Qual chamada, de qual serviço, segurou o pedido?",
+      "tone": "green"
+    },
+    {
+      "name": "Painel e correlação",
+      "tool": "Grafana",
+      "language": "Explore, dashboard, alerta",
+      "question": "Onde a operação olha os quatro sinais juntos?",
+      "tone": "blue"
+    },
+    {
+      "name": "Profile",
+      "tool": "Pyroscope",
+      "language": "Leitura, por enquanto",
+      "question": "Qual função está comendo CPU? Fica para depois do laboratório final.",
+      "tone": "violet"
+    }
+  ],
+  "rules": [
+    "Zabbix fica dono de disponibilidade, ICMP, SNMP, agente, inventário, ação e escalação.",
+    "Prometheus fala a língua da métrica. Mimir é essa língua quando o volume cresce: a consulta continua PromQL, a entrada é remote write.",
+    "Loki guarda log, Tempo guarda trace. Grafana é onde os sinais se encontram. O gráfico que você já fez é o primeiro degrau dessa camada.",
+    "Alloy é o coletor da stack Grafana. Grafana Agent está fora de suporte e o Promtail saiu do Loki. No laboratório local, a imagem grafana/otel-lgtm usa o OpenTelemetry Collector no lugar do Alloy: serve para aprender a consulta. A config que aparece em projeto é a do Alloy.",
+    "Um sintoma, um alarme. Se o Zabbix já avisa que o host caiu, o Grafana não avisa de novo."
+  ],
+  "order": "Feche o bloco 0 antes de abrir frente nova. O bloco 2, de regex, anda em paralelo com o Zabbix: é ferramenta, não matéria separada. Grafana vem antes de Prometheus porque você já tem um gráfico e o datasource do Zabbix. PromQL vem antes da stack LGTM, porque Mimir, Loki em modo métrica e vários painéis falam essa língua. O bloco 6 junta tudo.",
+  "blocks": [
+    {
+      "id": "lab",
+      "index": "00",
+      "title": "Fechar o laboratório que já está na sua mão",
+      "outcome": "Você termina o card do Dilan e explica o caminho do dado sem consultar anotação.",
+      "topics": [
+        {
+          "title": "As peças e o que cada uma faz",
+          "points": [
+            "Server, frontend, banco, agent, agent 2, proxy e sender. O proxy continua guardando dado se o server parar. O sender empurra um valor avulso, no estilo de um job que roda e sai.",
+            "Check passivo: o server pergunta. Check ativo: o agent entrega. O ativo existe por firewall e por escala.",
+            "Host, host group, template, item, trigger, evento, problem e recovery. Severidade High em tudo faz a operação ignorar o quadro."
+          ]
+        }
+      ],
+      "lab": [
+        "Conclua o laboratório do card do Dilan na versão que o card pedir.",
+        "Desenhe o caminho agent, server, trigger, problem e ação, e aponte cada peça na interface.",
+        "Deixe dois hosts no mesmo grupo: a sua máquina e um segundo host de laboratório, que pode ser um container.",
+        "Abra um problem de verdade e o item que o gerou. Force um item unsupported e ache o erro dele."
+      ],
+      "done": [
+        "Explico check ativo e passivo sem olhar anotação.",
+        "Mostro um problem e o item que o gerou.",
+        "Sei onde ler por que um item ficou unsupported."
+      ]
+    },
+    {
+      "id": "zabbix",
+      "index": "01",
+      "title": "Zabbix até conseguir entregar um template",
+      "outcome": "Você monta um template com item, trigger, macro e descoberta, aplica em dois hosts e altera o limiar só em um.",
+      "note": "Estude na versão do laboratório. Se o card não fixar versão, use a 7.0 LTS: é a linha que mais aparece em cliente. A 8.0 LTS saiu em novembro de 2026. Leia o que ela mudou só depois deste bloco fechado. Item, trigger, template, LLD e preprocessing continuam valendo.",
+      "samples": [
+        {
+          "label": "Preprocessing em JavaScript",
+          "code": "var data = JSON.parse(value);\nreturn data.pool.used;"
+        }
+      ],
+      "topics": [
+        {
+          "title": "Tipos de item que entram em entrega",
+          "points": [
+            "Agent, simple check, SNMP, HTTP agent, dependent item, calculated, trapper e script.",
+            "Browser item existe a partir da 7.0. Se o seu lab for 6.0, anote e siga sem ele.",
+            "O mesmo fato, o site no ar, visto de três jeitos: simple check HTTP, HTTP agent com código e tempo, e o browser item quando a versão tiver. Cada um vê uma coisa diferente."
+          ]
+        },
+        {
+          "title": "Preprocessing, e o seu JavaScript",
+          "points": [
+            "JSONPath, regex, JavaScript, Prometheus pattern, discard unchanged, change per second e multiplicador.",
+            "O passo JavaScript recebe a string em value e devolve o valor novo. Um HTTP agent busca um JSON; o JavaScript devolve só o número; um item dependent fica com o texto.",
+            "Prometheus pattern é a ponte: o Zabbix lê um endpoint /metrics e guarda o número que você extraiu. Ele não guarda a série com todos os labels. É esse o limite que o Prometheus cobre no bloco 4."
+          ]
+        },
+        {
+          "title": "Trigger que a operação consegue usar",
+          "points": [
+            "last, avg, min, max, count, nodata e change.",
+            "Histerese: o problem abre num limiar e a recovery fecha em outro. Disco acima de 90% abre, abaixo de 80% fecha. Sem isso o alerta fica piscando.",
+            "Dependência de trigger: se o gateway parar de responder ICMP, os hosts atrás dele não abrem problema junto.",
+            "Tag no evento, para a ação filtrar sem depender do nome da trigger."
+          ]
+        },
+        {
+          "title": "Template e macro",
+          "points": [
+            "Link, unlink e unlink and clear. O terceiro apaga o histórico herdado. Use só quando for essa a intenção.",
+            "Macro de usuário {$DISCO.MAX} no template, com outro valor só no host que foge do padrão.",
+            "O template de sistema operacional oficial fica de base. O seu template acrescenta o que é do cliente, em vez de copiar o oficial inteiro."
+          ]
+        },
+        {
+          "title": "Low-level discovery",
+          "points": [
+            "Discovery rule, protótipo de item, protótipo de trigger, filtro e macro de LLD.",
+            "Filesystems, interfaces de rede e um LLD a partir de JSON via HTTP agent.",
+            "O filtro com regex tira tmpfs, devtmpfs e loop. O host ganha item novo sem ninguém criar na mão."
+          ]
+        },
+        {
+          "title": "UserParameter, log e ação",
+          "points": [
+            "UserParameter para uma métrica que o agent padrão não tem. log e logrt para arquivo que rotaciona.",
+            "Action com condição, operação, escalação e janela de manutenção. A manutenção de 15 minutos silencia sem apagar o problema.",
+            "Media type de webhook escrito em JavaScript. Um server local em Node imprime host, trigger e severidade. É o mesmo JavaScript que você já escreve."
+          ]
+        },
+        {
+          "title": "Acesso, mapa, serviço e API",
+          "points": [
+            "User role e host group como fronteira. Um usuário de leitura no grupo de laboratório não edita o host.",
+            "Um mapa com os dois hosts. Um business service que fica degradado quando qualquer host do laboratório cai. SLA de serviço e trigger de item respondem perguntas diferentes.",
+            "A API é JSON-RPC em api_jsonrpc.php. Na linha 7 o token vai no header Authorization: Bearer. Confira o capítulo de API da sua versão antes de copiar exemplo antigo que manda o token no campo auth.",
+            "O primeiro script em TypeScript lista itens unsupported. É o tipo de lista que o time pede."
+          ]
+        },
+        {
+          "title": "O mínimo de operação",
+          "points": [
+            "History é a amostra. Trends é o resumo de longo prazo. Housekeeper limpa os dois conforme a retenção do item.",
+            "Fila do server e item unsupported são as duas telas que você abre quando alguém diz que o Zabbix parou de ver.",
+            "Value cache e pollers existem. Você ainda não vai tunar. Precisa saber o nome para a hora em que o server ficar lento."
+          ]
+        }
+      ],
+      "lab": [
+        "Crie o template Lab Taina Linux com cinco itens, três triggers e macros de limiar. Aplique em dois hosts e mude o limiar só em um.",
+        "LLD de filesystems com filtro para ext4, xfs e btrfs. Trigger de 90% só no que passou no filtro.",
+        "Um UserParameter seu, por exemplo a quantidade de arquivos numa pasta, e um item de log com trigger quando a linha casar com erro.",
+        "Webhook em JavaScript para um endpoint local escrito por você. Janela de manutenção de 15 minutos e o webhook fica em silêncio.",
+        "Script TypeScript na API: listar itens unsupported, com o token no header.",
+        "Uma leitura de /metrics com o preprocessing Prometheus pattern, e uma frase escrita por você sobre o que o Zabbix guardou e o que ele deixou de fora."
+      ],
+      "done": [
+        "Entrego o template aplicado em dois hosts, com limiar diferente em um deles.",
+        "Um filesystem novo aparece sozinho, e tmpfs fica de fora.",
+        "O webhook chega no meu server Node e a manutenção segura o aviso.",
+        "O script lista item unsupported pela API.",
+        "Explico history e trends com um item de teste."
+      ],
+      "later": [
+        "Proxy group e alta disponibilidade do server",
+        "Particionamento no TimescaleDB",
+        "SNMP trap em volume",
+        "Tuning de poller, cache e housekeeper"
+      ]
+    },
+    {
+      "id": "regex",
+      "index": "02",
+      "title": "Regex onde o monitoramento realmente usa",
+      "outcome": "Você escreve o filtro de filesystem e o parser de uma linha de log, e sabe qual motor aceita a expressão.",
+      "note": "O Dilan apontou regex porque ela aparece no Zabbix, no relabel do Prometheus e no LogQL. Estude em doses, junto com o bloco 1. JSON se lê com JSONPath ou com JSON.parse no preprocessing. Regex em JSON quebra no primeiro campo a mais.",
+      "topics": [
+        {
+          "title": "O pedaço que basta",
+          "points": [
+            "Literal, âncora de começo e fim, classe, quantificador, grupo e grupo nomeado.",
+            "Ganancioso e preguiçoso. Borda de palavra para casar ERROR e deixar ERROR_CODE_OK passar.",
+            "Dois motores. O Zabbix usa PCRE, então lookahead existe. Loki e Prometheus usam RE2, então lookahead não existe. Uma expressão com (?=...) não vai para o LogQL nem para o relabel."
+          ]
+        },
+        {
+          "title": "Onde ela entra na stack",
+          "points": [
+            "Preprocessing e expressões regulares globais do Zabbix. Filtro de LLD. log e logrt.",
+            "relabel_configs e metric_relabel_configs do Prometheus.",
+            "LogQL com regexp e com pattern. O pattern cobre o caso fácil. O regexp entra quando a linha não tem formato fixo."
+          ]
+        }
+      ],
+      "lab": [
+        "Filtro de LLD que aceita ext4, xfs e btrfs e recusa tmpfs, devtmpfs e /dev/loop.",
+        "De uma linha de access log, extraia o código HTTP com um grupo.",
+        "Case ERROR e não case ERROR_CODE_OK.",
+        "Extraia o número de uma linha que contenha took 1.86s.",
+        "A mesma linha, no Loki, com regexp e grupo nomeado. Anote o que você teve de mudar porque o motor é RE2."
+      ],
+      "done": [
+        "Escrevo o filtro de filesystem e o parser da linha sem copiar de tutorial.",
+        "Sei dizer se a expressão serve para PCRE, para RE2, ou para os dois.",
+        "Quando o dado é JSON, eu uso JSONPath ou JavaScript."
+      ]
+    },
+    {
+      "id": "grafana",
+      "index": "03",
+      "title": "Grafana como ferramenta de investigação",
+      "outcome": "Outra pessoa abre o seu dashboard e entende o host sem você do lado.",
+      "note": "O gráfico é o resultado. O trabalho está na fonte, na consulta, na unidade, no limiar e no link que leva desse painel para o log. Comece pelo datasource do Zabbix, que é o dado que você já tem. A regra de alerta do Grafana fica no bloco de Prometheus, onde a consulta é PromQL.",
+      "topics": [
+        {
+          "title": "Fonte, Explore e painel",
+          "points": [
+            "Cada datasource tem a própria língua. O plugin do Zabbix é o alexanderzobnin-zabbix-app. Prometheus, Loki e Tempo entram nos blocos seguintes, no mesmo Grafana.",
+            "Explore é onde você investiga. Dashboard é o que fica para o plantão. Você monta a consulta no Explore e só então leva para o painel.",
+            "Unidade, mínimo, máximo, threshold, override e legenda com o nome do host. Série chamada A-series é consulta pela metade."
+          ]
+        },
+        {
+          "title": "Variável, transformação e permissão",
+          "points": [
+            "Variável de query, custom e interval. Uma row que se repete por host.",
+            "Transformação quando a consulta não dá conta: join, labels to fields, filtro. Transformação não esconde consulta fraca.",
+            "Folder, viewer e editor. Em cliente, quem opera vê o painel e não edita."
+          ]
+        },
+        {
+          "title": "Link e dashboard versionado",
+          "points": [
+            "Data link do painel para o Explore, carregando o host e a janela de tempo. É o gesto de cruzar métrica e log.",
+            "O JSON do dashboard e o provisioning em YAML. Você já lê isso. O painel fica no git, não só na interface.",
+            "Alarme de disponibilidade continua no Zabbix. O Grafana avisa sintoma de serviço, taxa de erro e latência, a partir do bloco 4."
+          ]
+        }
+      ],
+      "lab": [
+        "Se o gráfico que você já fez não lê o Zabbix, instale o plugin alexanderzobnin-zabbix-app e refaça em cima dele.",
+        "Refaça esse gráfico com unidade, threshold e variável de host.",
+        "Dashboard de uma máquina: CPU, memória, disco e rede. Variável de host. Uma annotation.",
+        "Data link que abre o Explore com o nome do host. O destino Loki fica vermelho até o bloco 5: deixe o link preparado e anote.",
+        "Exporte o JSON do dashboard e guarde no git do laboratório."
+      ],
+      "done": [
+        "Outra pessoa entende o dashboard sem a minha explicação.",
+        "A variável de host troca todas as séries.",
+        "O JSON do dashboard está versionado.",
+        "Sei dizer qual alarme mora no Zabbix."
+      ]
+    },
+    {
+      "id": "prometheus",
+      "index": "04",
+      "title": "Prometheus e PromQL",
+      "outcome": "Você lê um painel de outra pessoa, reescreve a consulta e recusa plotar counter cru.",
+      "note": "Mimir fala PromQL. Sem este bloco, a stack LGTM vira tela. Use Prometheus 3 no laboratório. O PromQL que você aprender serve na 2.x e na 3. Nome de métrica com caractere solto é novidade da 3: não abuse.",
+      "samples": [
+        {
+          "label": "Taxa por status e p95",
+          "code": "sum by (status) (rate(http_requests_total{job=\"api\"}[5m]))\n\nhistogram_quantile(\n  0.95,\n  sum by (le) (rate(http_request_duration_seconds_bucket[5m]))\n)"
+        }
+      ],
+      "topics": [
+        {
+          "title": "O modelo",
+          "points": [
+            "Métrica, label, amostra e timestamp. Nome mais labels formam uma série. Cardinalidade é a quantidade de séries.",
+            "Counter só sobe. Gauge sobe e desce. Histogram guarda buckets. Summary fica para leitura: em projeto novo, histogram.",
+            "Counter não se plota cru. A consulta leva rate ou increase. node_cpu_seconds_total é counter. node_memory_MemAvailable_bytes é gauge.",
+            "Label bom: job, instance, service, env, method, status. Label ruim: user_id, request_id, order_id. Um label ruim derruba o Prometheus e, depois, o Mimir e o Loki."
+          ]
+        },
+        {
+          "title": "Quem produz o número",
+          "points": [
+            "A aplicação expõe /metrics. O exporter expõe o que a aplicação não sabe: node_exporter para a máquina, blackbox_exporter para HTTP, ICMP e TCP vistos de fora.",
+            "Prometheus busca. É pull. Pushgateway existe para job curto que termina antes do scrape. Não é a forma de uma API empurrar métrica o tempo todo.",
+            "scrape_config, static_configs, relabel_configs e metric_relabel_configs. O relabel é regex RE2, a mesma família do bloco 2."
+          ]
+        },
+        {
+          "title": "PromQL de trabalho, nesta ordem",
+          "points": [
+            "Seletor e matcher, incluindo regex no valor do label.",
+            "rate, irate e increase. Para alerta e painel de serviço, rate com janela de alguns minutos.",
+            "sum by, avg by e count.",
+            "histogram_quantile para o p95.",
+            "Recording rule para a consulta que todo painel repete. Alerting rule para o sintoma. O Alertmanager agrupa, inibe e envia. O Grafana Alerting também alerta. Os dois existem: um sintoma fica em um só."
+          ]
+        },
+        {
+          "title": "O caminho para o Mimir",
+          "points": [
+            "Remote write é a porta de saída do Prometheus e a porta de entrada do Mimir. No laboratório, o Prometheus local basta.",
+            "No Mimir, a consulta é a mesma. O que entra de novo é o tenant, no header X-Scope-OrgID, e o armazenamento de longo prazo.",
+            "Volte no Grafana deste bloco: troque um painel para o datasource Prometheus e crie a regra de alerta de taxa de erro."
+          ]
+        }
+      ],
+      "lab": [
+        "Suba node_exporter na sua máquina e blackbox_exporter olhando um HTTP.",
+        "Quatro consultas salvas: CPU em uso, memória disponível, sucesso do blackbox e, se houver histogram, o p95.",
+        "Uma recording rule e uma alerting rule de taxa de erro ou de probe falho.",
+        "Um metric_relabel que descarta uma métrica barulhenta.",
+        "No Grafana, um painel com essas consultas, unidade certa, e uma regra no Grafana Alerting ou no Alertmanager, não nos dois.",
+        "Um parágrafo: no Zabbix este dado é um item com este nome; no Prometheus é uma série com estes labels."
+      ],
+      "done": [
+        "Reescrevo a consulta de um painel sem copiar.",
+        "Olho um counter e uso rate.",
+        "Aponto um label que explodiria a cardinalidade.",
+        "A regra de erro dispara no laboratório e eu sei onde ela mora."
+      ],
+      "later": [
+        "Thanos, e a diferença prática para o Mimir",
+        "Regras de histograma nativo do Prometheus",
+        "Service discovery em Kubernetes"
+      ]
+    },
+    {
+      "id": "lgtm",
+      "index": "05",
+      "title": "Stack LGTM: Loki, Grafana, Tempo e Mimir",
+      "outcome": "Você narra um incidente em três minutos: a métrica subiu, o log tem a frase, o trace mostra o span.",
+      "note": "LGTM é Loki, Grafana, Tempo e Mimir. A Grafana Labs trata o Pyroscope, de profile contínuo, como o sinal seguinte. Você estuda os quatro até o laboratório fechar. Profile fica em uma hora de leitura, sem subir agora.",
+      "samples": [
+        {
+          "label": "LogQL com regexp em RE2",
+          "code": "{app=\"checkout\", env=\"lab\"} |= \"error\"\n| regexp \"took (?P<seconds>[0-9.]+)s\""
+        }
+      ],
+      "topics": [
+        {
+          "title": "O fio que costura a demo",
+          "points": [
+            "OpenTelemetry é a língua comum. Um trace é uma árvore de spans com um trace id. Log útil carrega esse id. Métrica pode ter exemplar apontando para um trace.",
+            "A imagem grafana/otel-lgtm sobe, num container só, Grafana, Loki, Tempo, Prometheus, Pyroscope e o OpenTelemetry Collector. É ambiente de estudo, não de cliente. Login inicial admin / admin, e você troca a senha se a porta ficar visível fora da sua máquina.",
+            "OTLP/HTTP na porta 4318 e Grafana na 3000. O endpoint padrão do SDK é http://127.0.0.1:4318.",
+            "Essa imagem não é Mimir e não é Alloy. A consulta que você aprender vale nos dois. Quando o fluxo estiver claro, repita a coleta com Alloy para ver a config de projeto."
+          ]
+        },
+        {
+          "title": "Alloy, sem decorar o arquivo",
+          "points": [
+            "Um processo coleta: recebe OTLP, lê arquivo de log, faz scrape e dá remote write.",
+            "O pipeline tem três ideias: achar o alvo, reescrever label, entregar no backend. O nome da sintaxe é Alloy. A documentação oficial tem o exemplo mínimo de cada um.",
+            "Não instale Grafana Agent nem Promtail. Se um tutorial pedir os dois, ele está velho."
+          ]
+        },
+        {
+          "title": "Mimir",
+          "points": [
+            "Prometheus que escala, com tenant e objeto no fim da linha, no estilo de S3 ou MinIO.",
+            "Para este momento: a query é PromQL, a entrada é remote write, o tenant vai em X-Scope-OrgID.",
+            "Kafka de ingest, compactor e ingester ficam na lista do que você ainda não vai operar."
+          ]
+        },
+        {
+          "title": "Loki e LogQL",
+          "points": [
+            "O Loki indexa label, não o texto inteiro. O corpo é filtrado na hora da consulta.",
+            "Label bom: app, env, host, level. trace_id e user_id ficam no corpo da linha ou em structured metadata. Como label, eles inflam o índice.",
+            "A consulta começa pelo seletor de labels, filtra o texto, e só então faz parse com json, logfmt, pattern ou regexp.",
+            "Consulta de métrica a partir do log, com rate, para um painel de quantos erros por segundo. O log vira número. O número continua tendo casa no Prometheus quando a aplicação já expõe o counter."
+          ]
+        },
+        {
+          "title": "Tempo e a correlação no Grafana",
+          "points": [
+            "TraceQL para achar span lento, status de erro e serviço. Service graph para ver quem chama quem.",
+            "Métrica gerada a partir do span existe. Saiba que a latência pode nascer do trace, e confira se você já não tem a mesma latência no Prometheus antes de duplicar.",
+            "Derived field: o trace id achado no log vira link para o Tempo.",
+            "Traces to logs: do span para o log do mesmo serviço e do mesmo horário.",
+            "Exemplar: do p95 para um trace que sofreu aquele p95."
+          ]
+        }
+      ],
+      "lab": [
+        "Suba a imagem oficial com `docker run --name lgtm -p 3000:3000 -p 4317:4317 -p 4318:4318 --rm grafana/otel-lgtm`.",
+        "Escreva uma API pequena em TypeScript com duas rotas: uma rápida e uma que espera e registra erro. Exporte OTLP para 127.0.0.1:4318. O repositório grafana/docker-otel-lgtm tem um exemplo em Node na porta 8084, para comparar quando a sua não emitir span.",
+        "O log da rota lenta traz o trace id.",
+        "No Explore do Loki, ache o erro e abra o trace. No Tempo, ache o span lento e volte no log.",
+        "Um painel com taxa e latência dessa API, no datasource Prometheus da imagem.",
+        "De propósito, promova userId a label no Loki, olhe a cardinalidade e desfaça.",
+        "Leia uma página do Pyroscope o bastante para dizer o que é profile contínuo. Não suba um alvo ainda."
+      ],
+      "done": [
+        "Narro o incidente: métrica, frase do log e span, com a causa.",
+        "Explico por que trace id não é label do Loki.",
+        "Sei dizer Alloy, e não instalo Promtail nem Grafana Agent.",
+        "Digo o que a imagem otel-lgtm tem e o que um projeto com Mimir e Alloy troca."
+      ],
+      "later": [
+        "Helm de Mimir, Loki e Tempo, e o Kafka das versões novas",
+        "Pyroscope na prática e o eBPF do OBI, que a imagem otel-lgtm já documenta",
+        "Beyla e instrumentação automática",
+        "Plugin de painel do Grafana em React, só se um dia o painel pronto não bastar"
+      ]
+    },
+    {
+      "id": "entrega",
+      "index": "06",
+      "title": "Um ambiente só, do jeito que se mostra para cliente",
+      "outcome": "Um dashboard de uma tela e dois alarmes, cada um na ferramenta certa, mais um relato de uma página.",
+      "note": "Reaproveite o Zabbix do card do Dilan. Não suba um segundo server. A stack de estudo continua a imagem otel-lgtm mais a sua API.",
+      "topics": [
+        {
+          "title": "A tela, na ordem em que se investiga",
+          "points": [
+            "Disponibilidade: o host e a URL estão no ar. Isso pode vir do Zabbix, pelo plugin, ou do blackbox. Escolha um e escreva a escolha no relato.",
+            "RED do serviço: taxa, erro e duração da API.",
+            "USE da máquina: CPU, memória e disco, a partir do node_exporter.",
+            "Logs de erro da API.",
+            "Um link que abre o trace do pedido lento."
+          ]
+        },
+        {
+          "title": "Dois alarmes, sem repetir o sintoma",
+          "points": [
+            "Zabbix: host ou processo fora, com o webhook no seu server Node.",
+            "Grafana ou Prometheus: taxa de erro da API acima do limiar por alguns minutos.",
+            "RED é rate, errors e duration, para serviço. USE é utilization, saturation e errors, para recurso. Os dois cabem na mesma tela, em faixas diferentes."
+          ]
+        }
+      ],
+      "lab": [
+        "Suba Zabbix do laboratório, node_exporter, blackbox, a imagem otel-lgtm e a API TypeScript.",
+        "Monte o dashboard na ordem acima, com variável de serviço se você tiver mais de uma rota.",
+        "Provoque o incidente: derrube o processo, e em outro momento faça a rota lenta falhar.",
+        "Escreva uma página: o que cada ferramenta ficou dona de responder, como você achou a causa, e o que você ainda não sabe.",
+        "Leve essa página para o Dilan. A trilha fecha nessa conversa, não no último checkbox."
+      ],
+      "done": [
+        "O dashboard cabe numa tela e segue a ordem de investigação.",
+        "Os dois alarmes disparam em momentos diferentes e não repetem o mesmo sintoma.",
+        "O relato de uma página está escrito.",
+        "Consigo mostrar o caminho métrica, log e trace ao vivo."
+      ]
+    }
+  ],
+  "defer": [
+    "Alta disponibilidade do Zabbix server e proxy group em produção",
+    "Mimir com Kafka, Tempo em microserviços e Loki fora do modo de laboratório",
+    "Pyroscope, OBI e eBPF",
+    "Certificação. Ela pode vir depois do bloco 6, com o laboratório já feito."
+  ],
+  "sources": [
+    {
+      "label": "Manual do Zabbix",
+      "href": "https://www.zabbix.com/documentation/current/en/manual"
+    },
+    {
+      "label": "Notas da 7.0 LTS, da 7.4 e da 8.0 LTS",
+      "href": "https://www.zabbix.com/download_sources"
+    },
+    {
+      "label": "Grafana",
+      "href": "https://grafana.com/docs/grafana/latest/"
+    },
+    {
+      "label": "Plugin Zabbix para Grafana",
+      "href": "https://grafana.com/grafana/plugins/alexanderzobnin-zabbix-app/"
+    },
+    {
+      "label": "Prometheus",
+      "href": "https://prometheus.io/docs/introduction/overview/"
+    },
+    {
+      "label": "Grafana Alloy",
+      "href": "https://grafana.com/docs/alloy/latest/"
+    },
+    {
+      "label": "LogQL",
+      "href": "https://grafana.com/docs/loki/latest/query/"
+    },
+    {
+      "label": "TraceQL",
+      "href": "https://grafana.com/docs/tempo/latest/traceql/"
+    },
+    {
+      "label": "Grafana Mimir",
+      "href": "https://grafana.com/docs/mimir/latest/"
+    },
+    {
+      "label": "Imagem de laboratório otel-lgtm",
+      "href": "https://github.com/grafana/docker-otel-lgtm"
+    },
+    {
+      "label": "OpenTelemetry",
+      "href": "https://opentelemetry.io/docs/what-is-opentelemetry/"
+    }
+  ]
+}
